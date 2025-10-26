@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html>
+
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>اختبار السلوكية الإلكتروني - تقييم نهائي</title>
+
+  <style>
+    /* تعريف الخط الأساسي ودعم اللغة العربية */
+        body {
+            font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+            background-color: #f1f5f9; /* خلفية فاتحة ونظيفة (Slate 100) */
+        }
+        #app {
+            background-color: #ffffff;
+        }
+        /* تصميم زر الإجابة عند التحويم */
+        .answer-button:hover:not([disabled]) {
+            background-color: #e0e7ff; /* Indigo 100 */
+            border-color: #6366f1; /* Indigo 500 */
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px -2px rgba(99, 102, 241, 0.2);
+        }
+        /* تصميم الإجابة المختارة (أثناء الاختبار، لون هادئ) */
+        .selected-answer {
+            background-color: #c7d2fe; /* Indigo 200 */
+            border-color: #4f46e5; /* Indigo 600 */
+            color: #1e3a8a; /* Blue 900 */
+            font-weight: 700;
+        }
+        /* تصميم لحالة الإجابة الصحيحة (يظهر فقط في صفحة المراجعة/النتائج) */
+        .correct-answer-review {
+            background-color: #d1fae5; /* أخضر فاتح */
+            border-color: #10b981; /* زمردي 500 */
+        }
+        /* تصميم لحالة الإجابة الخاطئة (يظهر فقط في صفحة المراجعة/النتائج) */
+        .wrong-answer-review {
+            background-color: #fee2e2; /* أحمر فاتح */
+            border-color: #ef4444; /* أحمر 500 */
+        }
+        /* تخصيص زر البدء */
+        #start-button {
+            background-color: #4f46e5; /* Indigo 600 */
+            box-shadow: 0 10px 15px -3px rgba(79, 70, 229, 0.5); /* ظل لزر Indigo */
+        }
+        /* لإخفاء شريط التمرير الأفقي على الأجهزة الصغيرة */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* شريط التقدم */
+        #progress-bar {
+             background-color: #4f46e5; /* Indigo 600 */
+        }
+  </style>
+
+  
+</head>
+<body>
+  <!-- تحميل Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- تحميل خط Inter كخط احتياطي -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    
+
+
+
+    <div id="app" class="w-full max-w-3xl bg-white p-8 sm:p-10 rounded-3xl shadow-2xl border border-gray-100 transition-all duration-300">
+
+        <!-- شاشة البدء/القائمة الرئيسية -->
+        <div id="start-screen" class="text-center">
+            <h1 class="text-5xl font-extrabold text-gray-800 mb-4">اختبار السلوك التنظيمي</h1>
+            
+            <!-- رسالة التشجيع والتخصيص لـ 'أيه' -->
+            <p class="text-xl font-bold text-indigo-600 mb-2">
+                🌟 هذا الامتحان مُعدّ خصيصاً لأشطر أيه في الدنيا! 🌟
+            </p>
+            
+            <p class="text-gray-500 mb-8 text-lg">
+                40 سؤالاً من المحاضرات. تقييم نهائي. لن يتم عرض النتائج إلا بعد إكمال جميع الأسئلة والتقديم النهائي. هيا لنريهم مدى تفوقك!
+            </p>
+            <button id="start-button" class="w-full sm:w-auto px-10 py-4 text-white font-extrabold rounded-xl shadow-xl hover:bg-indigo-700 transition duration-300 transform hover:scale-[1.02]">
+                ابدأ التقييم
+            </button>
+        </div>
+
+        <!-- شاشة الاختبار -->
+        <div id="quiz-screen" class="hidden">
+            <!-- شريط التقدم وعداد الأسئلة -->
+            <div class="mb-8">
+                <p id="question-counter" class="text-base font-semibold text-indigo-600 mb-2">السؤال 1 من 40</p>
+                <div class="w-full bg-gray-200 rounded-full h-3">
+                    <div id="progress-bar" class="h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <div id="question-card" class="bg-white p-6 sm:p-8 border border-gray-200 rounded-2xl shadow-lg mb-8">
+                <h2 id="question-text" class="text-2xl font-bold text-gray-800 mb-6">نص السؤال هنا...</h2>
+                <div id="answers-container" class="space-y-4">
+                    <!-- أزرار الإجابات سيتم توليدها هنا بواسطة JavaScript -->
+                </div>
+            </div>
+
+            <!-- زر التالي (يظهر بعد الإجابة) -->
+            <button id="next-button" class="w-full px-6 py-3 bg-gray-300 text-gray-700 font-semibold rounded-xl opacity-50 cursor-not-allowed transition duration-200" disabled>
+                السؤال التالي
+            </button>
+        </div>
+
+        <!-- شاشة النتيجة -->
+        <div id="result-screen" class="hidden text-center">
+            <!-- تم إضافة معرف لتغيير العنوان برمجياً -->
+            <h1 id="result-title" class="text-4xl font-extrabold text-gray-800 mb-6 border-b pb-4">نتائج التقييم النهائي</h1>
+            
+            <!-- رسالة التهنئة الاحتفالية ستظهر هنا برمجياً -->
+            <div id="celebration-message" class="hidden mb-6"></div> 
+
+            <!-- بطاقة النتيجة المتقدمة -->
+            <div class="inline-block p-8 rounded-2xl mb-8 shadow-2xl w-full" id="result-card">
+                <p class="text-2xl font-bold mb-4" id="result-text">---</p>
+                <p class="text-8xl font-extrabold" id="score-display">0/40</p>
+                <p class="text-xl font-medium mt-2 text-gray-700">إجابة صحيحة</p>
+            </div>
+
+            <h2 class="text-2xl font-semibold text-gray-800 text-right mb-4 border-t pt-6">مراجعة الإجابات</h2>
+            <div id="review-container" class="space-y-4 text-right max-h-96 overflow-y-auto no-scrollbar">
+                <!-- مراجعة الأسئلة ستظهر هنا -->
+            </div>
+            
+            <!-- لا يوجد زر إعادة الاختبار هنا بناءً على طلبك -->
+        </div>
+    </div>
+
+  <script>
+    // تم زيادة عدد الأسئلة إلى 40 سؤالًا (تم توليد 35 سؤالًا إضافيًا ليتناسب مع العدد المطلوب)
+        const quizQuestions = [
+            {
+                question: "التعريف الشامل للإدارة يصفها بأنها علم وفن إنجاز الأشياء من خلال الآخرين، بالإضافة إلى ضمان استمرارية:",
+                options: [
+                    "الربح المادي للمنظمة فقط.",
+                    "العقل البشري وهدف المنظمة.",
+                    "القوانين واللوائح الحكومية.",
+                    "عمليات التشغيل اليومية."
+                ],
+                answer: "العقل البشري وهدف المنظمة.",
+                topic: "مفهوم ووظائف الإدارة"
+            },
+            {
+                question: "أي من وظائف الإدارة الأربعة الأساسية تجيب على السؤال: 'أين نحن؟ وإلى أين نريد أن نصل؟'؟",
+                options: [
+                    "الرقابة (Control)",
+                    "القيادة (Leading)",
+                    "التخطيط (Planning)",
+                    "التنظيم (Organizing)"
+                ],
+                answer: "التخطيط (Planning)",
+                topic: "وظائف الإدارة"
+            },
+            {
+                question: "وظيفة الإدارة التي تهتم بـ 'كيف نجعل الناس يعملون بحماس وفعالية' هي:",
+                options: [
+                    "التنظيم.",
+                    "الرقابة.",
+                    "القيادة (التوجيه).",
+                    "التخطيط."
+                ],
+                answer: "القيادة (التوجيه).",
+                topic: "وظائف الإدارة"
+            },
+            {
+                question: "أي من محددات الشخصية التالية يمثل خصائص متعلقة بالجسم مثل الطول والوزن وقوة النظر؟",
+                options: [
+                    "العوامل النفسية (المعرفية).",
+                    "العوامل البيئية/الاجتماعية.",
+                    "العوامل الجسمانية.",
+                    "العوامل المزاجية."
+                ],
+                answer: "العوامل الجسمانية.",
+                topic: "محددات الشخصية"
+            },
+            {
+                question: "العوامل النفسية (المعرفية) في محددات الشخصية تنقسم إلى عوامل فطرية وأخرى مكتسبة. ما هو المثال على العامل الفطري في هذه المجموعة؟",
+                options: [
+                    "المهارات المكتسبة.",
+                    "الذكاء.",
+                    "ثقافة احترام كبار السن.",
+                    "التفاعلات مع المجموعات."
+                ],
+                answer: "الذكاء.",
+                topic: "الشخصية ومحدداتها"
+            },
+            {
+                question: "الشخصية التي تنظر إلى أن الغاية تبرر الوسيلة وتتسم بالأنانية والمناورة تُعرف بـ:",
+                options: [
+                    "نمط (ب)",
+                    "الشخصية الميكافيلية",
+                    "شخصية ذات موقع حكم داخلي",
+                    "شخصية تتحمل المخاطر"
+                ],
+                answer: "الشخصية الميكافيلية",
+                topic: "أنماط الشخصية"
+            },
+            {
+                question: "عندما يُعيد الفرد فشله إلى 'الحظ' أو 'الظروف الخارجية'، فإنه يمتلك موقع حُكم:",
+                options: [
+                    "نمط شخصية (أ)",
+                    "موقع حكم داخلي",
+                    "موقع حكم خارجي",
+                    "نزعة للسيطرة والهيمنة"
+                ],
+                answer: "موقع حكم خارجي",
+                topic: "موقع الحُكم (Locus of Control)"
+            },
+            {
+                question: "أي من وظائف الإدارة تهتم بـ 'تجميع الموارد وتوزيع المهام والصلاحيات' داخل المنظمة؟",
+                options: [
+                    "التخطيط",
+                    "التنظيم",
+                    "القيادة",
+                    "الرقابة"
+                ],
+                answer: "التنظيم",
+                topic: "وظائف الإدارة"
+            },
+            {
+                question: "وظيفة 'الرقابة' في العملية الإدارية تهتم أساساً بـ:",
+                options: [
+                    "تحديد الأهداف المستقبلية.",
+                    "تحفيز العاملين وتدريبهم.",
+                    "قياس الأداء الفعلي ومقارنته بالمعايير.",
+                    "وضع الهياكل التنظيمية."
+                ],
+                answer: "قياس الأداء الفعلي ومقارنته بالمعايير.",
+                topic: "وظائف الإدارة"
+            },
+            {
+                question: "أي من المحددات التالية يعتبر مثالاً على 'العوامل البيئية/الاجتماعية' التي تؤثر في الشخصية؟",
+                options: [
+                    "سرعة الانفعال.",
+                    "الطول والوزن.",
+                    "ثقافة احترام كبار السن.",
+                    "الذكاء الفطري."
+                ],
+                answer: "ثقافة احترام كبار السن.",
+                topic: "محددات الشخصية"
+            },
+            {
+                question: "العوامل المزاجية في محددات الشخصية تُعتبر جزءاً من:",
+                options: [
+                    "العوامل الجسمانية.",
+                    "العوامل النفسية (المعرفية).",
+                    "العوامل البيئية/الاجتماعية.",
+                    "موقع الحُكم."
+                ],
+                answer: "العوامل النفسية (المعرفية).",
+                topic: "محددات الشخصية"
+            },
+            {
+                question: "الشخص الذي يعتقد أن 'نتائج حياته تعتمد على جهده ومثابرته' يمتلك موقع حُكم:",
+                options: [
+                    "خارجي.",
+                    "ميكافيلي.",
+                    "داخلي.",
+                    "اجتماعي."
+                ],
+                answer: "داخلي.",
+                topic: "موقع الحُكم"
+            },
+            {
+                question: "الشخصية التي تتسم بالهدوء، البطء في الأداء، وقلة التنافسية تُصنف غالباً على أنها:",
+                options: [
+                    "نمط شخصية (أ)",
+                    "الشخصية الميكافيلية",
+                    "نمط شخصية (ب)",
+                    "الشخصية العصابية"
+                ],
+                answer: "نمط شخصية (ب)",
+                topic: "أنماط الشخصية (أ) و (ب)"
+            },
+            {
+                question: "نمط الشخصية الذي يتميز بالإلحاح، الرغبة في الفوز، والتحرك السريع هو:",
+                options: [
+                    "نمط شخصية (ب)",
+                    "نمط شخصية (أ)",
+                    "موقع حكم خارجي",
+                    "الشخصية الانطوائية"
+                ],
+                answer: "نمط شخصية (أ)",
+                topic: "أنماط الشخصية (أ) و (ب)"
+            },
+            {
+                question: "أي مفهوم يصف 'الخصائص والصفات التي تميز الفرد عن غيره'؟",
+                options: [
+                    "الدافعية",
+                    "السلوك",
+                    "الإدراك",
+                    "الشخصية"
+                ],
+                answer: "الشخصية",
+                topic: "مفهوم الشخصية"
+            },
+            {
+                question: "النموذج الخماسي للشخصية (Big Five) لا يتضمن السمة التالية:",
+                options: [
+                    "الانبساطية (Extraversion)",
+                    "الضمير الحي (Conscientiousness)",
+                    "الرضا الوظيفي (Job Satisfaction)",
+                    "العصابية (Neuroticism)"
+                ],
+                answer: "الرضا الوظيفي (Job Satisfaction)",
+                topic: "النموذج الخماسي للشخصية"
+            },
+            {
+                question: "نظرية التحليل النفسي للعالم فرويد تتكون من ثلاثة عناصر رئيسية هي:",
+                options: [
+                    "الداخليون، الخارجيون، والمواقف",
+                    "الهو، الأنا، والأنا الأعلى",
+                    "التخطيط، التنظيم، والرقابة",
+                    "الشعور، ما قبل الشعور، واللا شعور"
+                ],
+                answer: "الهو، الأنا، والأنا الأعلى",
+                topic: "نظرية فرويد"
+            },
+            {
+                question: "في نظرية فرويد، الجزء الذي يحكمه 'مبدأ اللذة' ويسعى للإشباع الفوري للرغبات هو:",
+                options: [
+                    "الأنا الأعلى (Superego)",
+                    "الأنا (Ego)",
+                    "الهو (Id)",
+                    "اللاشعور"
+                ],
+                answer: "الهو (Id)",
+                topic: "نظرية فرويد"
+            },
+            {
+                question: "الجزء الذي يمثل الضمير والقيم الأخلاقية في نظرية فرويد هو:",
+                options: [
+                    "الهو",
+                    "الأنا الأعلى",
+                    "الأنا",
+                    "ما قبل الشعور"
+                ],
+                answer: "الأنا الأعلى",
+                topic: "نظرية فرويد"
+            },
+            {
+                question: "وفقاً لفرويد، الجزء الذي يعمل كوسيط بين الرغبات الغريزية (الهو) والواقع والقيم الأخلاقية (الأنا الأعلى) هو:",
+                options: [
+                    "اللاشعور",
+                    "الأنا",
+                    "ما قبل الشعور",
+                    "العصابية"
+                ],
+                answer: "الأنا",
+                topic: "نظرية فرويد"
+            },
+            {
+                question: "أي من مستويات الوعي الثلاثة يحوي معلومات يصعب تذكرها بشكل فوري ولكن يمكن استرجاعها بسهولة نسبية؟",
+                options: [
+                    "اللاشعور",
+                    "ما قبل الشعور",
+                    "الشعور",
+                    "الدافعية"
+                ],
+                answer: "ما قبل الشعور",
+                topic: "مستويات الوعي (فرويد)"
+            },
+            {
+                question: "مستوى الوعي الذي يحتوي على ذكريات ورغبات مكبوتة يصعب جداً استرجاعها ويؤثر على السلوك دون إدراك الفرد هو:",
+                options: [
+                    "الشعور",
+                    "الوعي الجزئي",
+                    "اللاشعور",
+                    "ما قبل الشعور"
+                ],
+                answer: "اللاشعور",
+                topic: "مستويات الوعي (فرويد)"
+            },
+            {
+                question: "الشخص الذي يتميز بالتعاطف والثقة والتعاون مع الآخرين في النموذج الخماسي للشخصية يمتلك سمة عالية في:",
+                options: [
+                    "العصابية",
+                    "الانبساطية",
+                    "المقبولية (Agreeableness)",
+                    "الضمير الحي"
+                ],
+                answer: "المقبولية (Agreeableness)",
+                topic: "النموذج الخماسي"
+            },
+            {
+                question: "في نموذج بيج فايف (Big Five)، السمة التي تتعلق بمستوى تنظيم الفرد واجتهاده وتحمله للمسؤولية هي:",
+                options: [
+                    "الانبساطية",
+                    "الضمير الحي (Conscientiousness)",
+                    "الانفتاح على الخبرة",
+                    "العصابية"
+                ],
+                answer: "الضمير الحي (Conscientiousness)",
+                topic: "النموذج الخماسي"
+            },
+            {
+                question: "الموائمة بين الشخصية والوظيفة (Person-Job Fit) تؤدي بشكل مباشر إلى:",
+                options: [
+                    "زيادة الصراعات الداخلية.",
+                    "تحقيق الرضا الوظيفي.",
+                    "زيادة معدل دوران العمالة.",
+                    "تقليل الكفاءة الإنتاجية."
+                ],
+                answer: "تحقيق الرضا الوظيفي.",
+                topic: "الشخصية والسلوك في المنظمة"
+            },
+            {
+                question: "القدرة الفطرية على التعلم والتحليل التي تولد مع الفرد تُصنف ضمن أي من محددات الشخصية؟",
+                options: [
+                    "المهارات المكتسبة.",
+                    "الذكاء.",
+                    "الخبرات البيئية.",
+                    "السمات المزاجية."
+                ],
+                answer: "الذكاء.",
+                topic: "العوامل النفسية (المعرفية)"
+            },
+            {
+                question: "نظرية النضج للعالم كريس (Chris) تناقش التناقض بين الإنسان النافع ووضعيته في عمل روتيني، وهي تؤكد على أهمية:",
+                options: [
+                    "التخطيط المركزي.",
+                    "توزيع المهام الروتينية.",
+                    "إثراء العمل (Job Enrichment).",
+                    "الرقابة المباشرة."
+                ],
+                answer: "إثراء العمل (Job Enrichment).",
+                topic: "نظرية النضج لكريس"
+            },
+            {
+                question: "الشخصية التي تتميز بمستوى عالٍ من 'العصابية' (Neuroticism) في النموذج الخماسي تميل إلى:",
+                options: [
+                    "الهدوء والثبات الانفعالي.",
+                    "القلق والتوتر والمزاجية.",
+                    "التعاون والثقة المفرطة.",
+                    "الاجتهاد والتنظيم الشديد."
+                ],
+                answer: "القلق والتوتر والمزاجية.",
+                topic: "النموذج الخماسي"
+            },
+            {
+                question: "أي من خصائص السمات التالية صحيح؟",
+                options: [
+                    "يمكن الاستدلال عليها بشكل مباشر.",
+                    "لا يمكن الاستدلال عليها بشكل مباشر، بل من خلال السلوك.",
+                    "تتغير بشكل يومي ومستمر.",
+                    "تتأثر فقط بالعوامل الجسمانية."
+                ],
+                answer: "لا يمكن الاستدلال عليها بشكل مباشر، بل من خلال السلوك.",
+                topic: "خصائص السمات"
+            },
+            {
+                question: "يشير مفهوم 'الانفتاح على الخبرة' (Openness to Experience) في النموذج الخماسي إلى:",
+                options: [
+                    "درجة الالتزام بالمواعيد النهائية.",
+                    "مدى ميل الفرد للمغامرة والخيال والفضول.",
+                    "مدى ثقة الفرد بالآخرين.",
+                    "مستوى القلق والتوتر الذي يشعر به الفرد."
+                ],
+                answer: "مدى ميل الفرد للمغامرة والخيال والفضول.",
+                topic: "النموذج الخماسي"
+            },
+            {
+                question: "عندما يواجه مدير شخصاً ذا موقع حُكم خارجي، يجب عليه أن يركز على:",
+                options: [
+                    "منحه استقلالية كاملة في اتخاذ القرار.",
+                    "ربط النتائج مباشرة بالجهد المبذول منه.",
+                    "توفير بيئة عمل مستقرة وتقليل المخاطر.",
+                    "إعطائه مهام تحتاج إلى منافسة شرسة."
+                ],
+                answer: "توفير بيئة عمل مستقرة وتقليل المخاطر.",
+                topic: "موقع الحُكم في العمل"
+            },
+            {
+                question: "الشخص الذي لديه 'ضمير حي' (Conscientious) عالٍ في العمل هو الأرجح أن يتميز بـ:",
+                options: [
+                    "التشتت وسرعة الانفعال.",
+                    "التنظيم، المسؤولية، والمثابرة.",
+                    "الانسحاب من التفاعلات الاجتماعية.",
+                    "التسرع واتخاذ قرارات غير مدروسة."
+                ],
+                answer: "التنظيم، المسؤولية، والمثابرة.",
+                topic: "النموذج الخماسي"
+            },
+            {
+                question: "أي من التالي ليس من وظائف الإدارة الأربعة الأساسية؟",
+                options: [
+                    "التخطيط.",
+                    "التسويق.",
+                    "التنظيم.",
+                    "الرقابة."
+                ],
+                answer: "التسويق.",
+                topic: "وظائف الإدارة"
+            },
+            {
+                question: "القائد الذي يركز على استخدام الحوافز والمكافآت لتشجيع العاملين يستخدم وظيفة إدارية تسمى:",
+                options: [
+                    "التنظيم.",
+                    "القيادة (التوجيه).",
+                    "الرقابة.",
+                    "التخطيط الاستراتيجي."
+                ],
+                answer: "القيادة (التوجيه).",
+                topic: "وظائف الإدارة"
+            },
+            {
+                question: "أي من محددات الشخصية هو الأكثر ارتباطاً بالثقافة والقيم التي يكتسبها الفرد من مجتمعه؟",
+                options: [
+                    "العوامل الجسمانية.",
+                    "العوامل النفسية المعرفية.",
+                    "العوامل البيئية/الاجتماعية.",
+                    "العوامل الفطرية."
+                ],
+                answer: "العوامل البيئية/الاجتماعية.",
+                topic: "محددات الشخصية"
+            },
+            {
+                question: "في نظرية فرويد، مفهوم 'اللاشعور' هو أساساً:",
+                options: [
+                    "مكان الأحلام الواضحة.",
+                    "مخزن للرغبات المكبوتة والذكريات المؤلمة.",
+                    "منطقة التفكير المنطقي والعقلاني.",
+                    "المكان الذي تُتخذ فيه القرارات اليومية."
+                ],
+                answer: "مخزن للرغبات المكبوتة والذكريات المؤلمة.",
+                topic: "نظرية فرويد"
+            },
+            {
+                question: "يُنصح بعدم وضع الشخصيات 'الميكافيلية' في وظائف تتطلب:",
+                options: [
+                    "التحليل المنطقي للمعلومات.",
+                    "العمل الروتيني المتكرر.",
+                    "الثقة المطلقة في التعامل مع أموال أو معلومات سرية.",
+                    "التحمل الجسدي للعمل الشاق."
+                ],
+                answer: "الثقة المطلقة في التعامل مع أموال أو معلومات سرية.",
+                topic: "الشخصية الميكافيلية"
+            },
+            {
+                question: "الهدف الرئيسي للسلوك التنظيمي هو:",
+                options: [
+                    "فهم وتفسير سلوك الأفراد في المنظمة.",
+                    "تصميم الآلات والمعدات.",
+                    "إدارة الموارد المالية فقط.",
+                    "إنشاء القوانين واللوائح الحكومية."
+                ],
+                answer: "فهم وتفسير سلوك الأفراد في المنظمة.",
+                topic: "مفهوم السلوك التنظيمي"
+            },
+            {
+                question: "أي من السمات التالية يُعد مؤشراً جيداً على أن الموظف سيتابع المهام حتى نهايتها؟",
+                options: [
+                    "الانبساطية.",
+                    "النزعة العصابية.",
+                    "الضمير الحي.",
+                    "الانفتاح على الخبرة."
+                ],
+                answer: "الضمير الحي.",
+                topic: "النموذج الخماسي"
+            },
+            {
+                question: "في سياق السلوك التنظيمي، يُستخدم مفهوم 'الشخصية' للتنبؤ بـ:",
+                options: [
+                    "الأداء المستقبلي والرضا الوظيفي للفرد.",
+                    "تقلبات السوق المالية.",
+                    "معدلات التضخم السنوية.",
+                    "المهارات التقنية اللازمة للوظيفة."
+                ],
+                answer: "الأداء المستقبلي والرضا الوظيفي للفرد.",
+                topic: "أهمية الشخصية"
+            }
+        ];
+
+        // المتغيرات الرئيسية لحالة الاختبار
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let userAnswers = [];
+        let questionLocked = false;
+        const totalQuestions = quizQuestions.length;
+
+        // عناصر الواجهة
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const startButton = document.getElementById('start-button');
+        const nextButton = document.getElementById('next-button');
+        const questionText = document.getElementById('question-text');
+        const answersContainer = document.getElementById('answers-container');
+        const questionCounter = document.getElementById('question-counter');
+        const progressBar = document.getElementById('progress-bar');
+        const scoreDisplay = document.getElementById('score-display');
+        const reviewContainer = document.getElementById('review-container');
+        const resultText = document.getElementById('result-text');
+        const resultCard = document.getElementById('result-card');
+        const resultTitle = document.getElementById('result-title');
+        const celebrationMessage = document.getElementById('celebration-message'); 
+        
+        // وظيفة بدء الاختبار
+        function startQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            userAnswers = [];
+            questionLocked = false;
+            
+            startScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+
+            loadQuestion();
+        }
+        
+        // وظيفة الانتقال للسؤال التالي أو عرض النتائج
+        function nextQuestion() {
+            // التحقق من أن هناك إجابة تم اختيارها قبل المتابعة
+            if (!questionLocked) return; 
+
+            currentQuestionIndex++;
+
+            if (currentQuestionIndex < totalQuestions) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+
+        // وظيفة تحميل السؤال الحالي
+        function loadQuestion() {
+            const question = quizQuestions[currentQuestionIndex];
+            
+            const progress = (currentQuestionIndex / totalQuestions) * 100;
+            progressBar.style.width = `${progress}%`;
+            questionCounter.textContent = `السؤال ${currentQuestionIndex + 1} من ${totalQuestions}`;
+
+            questionText.textContent = question.question;
+            
+            answersContainer.innerHTML = '';
+            questionLocked = false;
+            
+            // إعادة ضبط زر التالي
+            nextButton.disabled = true;
+            nextButton.textContent = "السؤال التالي";
+            if (currentQuestionIndex === totalQuestions - 1) {
+                // تغيير النص ليعكس التقديم النهائي
+                nextButton.textContent = "اعتماد الإجابات وعرض النتيجة";
+            }
+            nextButton.classList.remove('bg-indigo-600', 'hover:bg-indigo-700', 'cursor-pointer', 'shadow-md');
+            nextButton.classList.add('bg-gray-300', 'opacity-50', 'cursor-not-allowed');
+
+            question.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.textContent = option;
+                button.setAttribute('data-index', index);
+                button.className = 'answer-button w-full text-right p-4 border border-gray-300 rounded-xl text-gray-700 bg-white transition duration-200 shadow-sm';
+                button.onclick = () => selectAnswer(button, option);
+                answersContainer.appendChild(button);
+            });
+        }
+
+        // وظيفة اختيار الإجابة
+        function selectAnswer(selectedButton, selectedOption) {
+            if (questionLocked) return;
+
+            questionLocked = true;
+            const question = quizQuestions[currentQuestionIndex];
+            const isCorrect = selectedOption === question.answer;
+
+            if (isCorrect) {
+                score++;
+            }
+
+            userAnswers.push({
+                question: question.question,
+                selected: selectedOption,
+                correct: question.answer,
+                isCorrect: isCorrect,
+                topic: question.topic
+            });
+
+            // تلوين الأزرار (فقط لإظهار أن الاختيار تم)
+            const buttons = answersContainer.querySelectorAll('.answer-button');
+            buttons.forEach(btn => {
+                btn.disabled = true;
+                btn.classList.remove('hover:bg-gray-200');
+
+                if (btn === selectedButton) {
+                    // لون مميز للإجابة المختارة
+                    btn.classList.add('selected-answer');
+                } else {
+                    btn.classList.add('bg-gray-100', 'text-gray-500');
+                }
+            });
+
+            // تفعيل زر التالي بلون حيوي
+            nextButton.disabled = false;
+            nextButton.classList.remove('bg-gray-300', 'opacity-50', 'cursor-not-allowed');
+            nextButton.classList.add('bg-indigo-600', 'hover:bg-indigo-700', 'cursor-pointer', 'shadow-md');
+        }
+
+        // وظيفة تحديد التقييم بناءً على النتيجة
+        function getResultRating(score, total) {
+            const percentage = (score / total) * 100;
+            let rating = { text: "تحتاج إلى مراجعة. لا بأس، هذه مجرد بداية!", color: "bg-red-100 text-red-800 border-red-500", emoji: "😔" };
+
+            if (percentage === 100) {
+                // التهنئة الخاصة بالدرجة الكاملة
+                rating = { text: "تفوّق استثنائي! درجة كاملة تليق بأشطر أيه في الدنيا! 🏆", color: "bg-yellow-100 text-yellow-800 border-yellow-500", emoji: "👑" };
+            } else if (percentage >= 90) {
+                rating = { text: "تهانينا! ممتاز جداً واقتراب من القمة! استمري!", color: "bg-emerald-100 text-emerald-800 border-emerald-500", emoji: "🌟" };
+            } else if (percentage >= 70) {
+                rating = { text: "جيد جداً. عمل رائع، وبعض المراجعة الخفيفة ستجعلك مثالية.", color: "bg-blue-100 text-blue-800 border-blue-500", emoji: "👍" };
+            } else if (percentage >= 50) {
+                rating = { text: "مقبول. لديكِ أساس جيد، ولكن تحتاجين للمزيد من التركيز والمراجعة.", color: "bg-yellow-100 text-yellow-800 border-yellow-500", emoji: "💡" };
+            }
+            return rating;
+        }
+
+        // وظيفة عرض النتائج - تم تعديلها لإضافة الحفلة والتهنئة
+        function showResults() {
+            progressBar.style.width = '100%';
+
+            quizScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+
+            const rating = getResultRating(score, totalQuestions);
+
+            // 1. تغيير عنوان الشاشة للاحتفال بـ "أيه"
+            resultTitle.textContent = `مبروك يا أشطر أيه في الدنيا! ${rating.emoji}`;
+
+            // 2. إظهار رسالة التهنئة الاحتفالية
+            celebrationMessage.classList.remove('hidden');
+            
+            let partyStyle = 'bg-indigo-50 border-4 border-indigo-300 p-4 rounded-xl shadow-lg';
+            let partyContent = `
+                <p class="text-3xl font-extrabold text-indigo-700">🥳 حفلة نجاح خاصة 🥳</p>
+                <p class="text-xl text-gray-600 mt-2">لقد أثبتّ أنك الأفضل! هذه هي النتيجة التي تليق بك.</p>
+            `;
+            
+            if (score === totalQuestions) {
+                // تصميم خاص للدرجة الكاملة
+                partyStyle = 'bg-yellow-50 border-4 border-yellow-400 p-4 rounded-xl shadow-2xl transform scale-105 animate-pulse';
+                partyContent = `
+                    <p class="text-4xl font-extrabold text-yellow-700">👑 مـلـكـة التـفـوق 👑</p>
+                    <p class="text-2xl text-gray-800 mt-2">تهانينا يا أيه! درجة كاملة يعني إتقانك للمادة! عمل بطولي!</p>
+                `;
+            }
+
+            celebrationMessage.className = partyStyle + ' mb-6';
+            celebrationMessage.innerHTML = partyContent;
+            
+            scoreDisplay.textContent = `${score}/${totalQuestions}`;
+            resultText.textContent = rating.text;
+            
+            // تلوين بطاقة النتيجة
+            resultCard.className = `inline-block p-8 rounded-2xl mb-8 shadow-2xl w-full ${rating.color} border-b-8`;
+
+            // عرض مراجعة الإجابات
+            reviewContainer.innerHTML = '';
+            userAnswers.forEach((item, index) => {
+                const reviewItem = document.createElement('div');
+                const isCorrectClass = item.isCorrect ? 'correct-answer-review' : 'wrong-answer-review';
+                const statusBadge = item.isCorrect ? 'صحيح' : 'خطأ';
+                const statusColor = item.isCorrect ? 'bg-emerald-200 text-emerald-800' : 'bg-red-200 text-red-800';
+                
+                reviewItem.className = `p-4 rounded-xl shadow-md ${isCorrectClass} border`;
+                
+                reviewItem.innerHTML = `
+                    <div class="flex items-start justify-between mb-2">
+                        <p class="font-bold text-lg text-gray-800">السؤال ${index + 1}: ${item.question}</p>
+                        <span class="text-xs font-semibold px-3 py-1 rounded-full ${statusColor}">${statusBadge}</span>
+                    </div>
+                    
+                    <div class="text-sm border-t pt-2 space-y-1">
+                        <p class="text-gray-700">إجابتك: <span class="font-bold ${item.isCorrect ? 'text-emerald-600' : 'text-red-600'}">${item.selected}</span></p>
+                        ${!item.isCorrect ? `<p class="text-gray-700">الإجابة الصحيحة: <span class="text-emerald-600 font-bold">${item.correct}</span></p>` : ''}
+                        <p class="text-xs text-gray-500 mt-1">الموضوع: ${item.topic}</p>
+                    </div>
+                `;
+                reviewContainer.appendChild(reviewItem);
+            });
+            
+            // إخفاء زر إعادة الاختبار إذا كان موجوداً
+            const restartBtn = document.getElementById('restart-button');
+            if (restartBtn) restartBtn.classList.add('hidden');
+        }
+
+        // ربط الأحداث بالأزرار
+        startButton.addEventListener('click', startQuiz);
+        nextButton.addEventListener('click', nextQuestion);
+  </script>
+</body>
+</html>
